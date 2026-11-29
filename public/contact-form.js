@@ -56,7 +56,7 @@
         say('Thanks! We will be in touch within two business days.', true);
         form.reset(); submissionId = null;
       }).catch(function () {
-        say('Sorry, that did not send. Please email hello@aikonx.com.au or call 0413 082 803.', false);
+        say('Sorry, that did not send. Please email hello@aikonx.com.au or call +61 3 7058 1446.', false);
       }).then(function () { inFlight = false; if (btn) btn.disabled = false; if (label) label.textContent = idle; });
   });
 })();
