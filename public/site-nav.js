@@ -48,6 +48,7 @@
   var UX = [
     { t: 'Design &amp; Conversion', i: 'funnel', l: [
       ['Website Design &amp; Development', '/services/web-design/'],
+      ['UX &amp; UI Design', '/services/ux-ui-design/'],
       ['Landing Pages &amp; Funnels', '/services/landing-pages/'],
       ['Conversion Rate Optimization', '/services/conversion-rate-optimization/']] },
     { t: 'Data &amp; Insight', i: 'chart', l: [
