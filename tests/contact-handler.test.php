@@ -36,6 +36,24 @@ try {
   $evil = $base; $evil['dapem_event_id']='00000000-0000-4000-a000-000000000005'; $evil['service']='bad'; $evil['source_url']='https://evil.example/x'; $evil['dapem_path']='/other/';
   aikxContact($evil,[],[],$capture,$track,$dir);
   check(strpos($bodies[1],'Service:')===false && strpos($bodies[1],'Source URL:')===false && end($events)['path']==='/contact/','Unknown service, foreign URL and path are ignored');
+  $q = $base; $q['dapem_event_id']='00000000-0000-4000-a000-000000000006'; $q['budget_band']='1500_3000'; $q['term_openness']='maybe'; $q['landing_page']='/services/seo/'; $q['referrer_page']='https://www.google.com/search'; $q['branch']='AI Search & SEO';
+  $before = count($bodies);
+  check(aikxContact($q,[],[],$capture,$track,$dir)[1]['accepted'],'Qualified enquiries are accepted');
+  $qb = $bodies[$before];
+  foreach(['Monthly budget: $1,500–$3,000','Open to 12 months: Maybe','Landing page: /services/seo/','Referrer: https://www.google.com/search','Branch: AI Search & SEO'] as $line) check(strpos($qb,$line)!==false,'Email body has '.$line);
+  $sentMails = $mailCount;
+  foreach(['budget_band'=>'bogus','term_openness'=>'later'] as $k=>$v) { $u=$base; $u['dapem_event_id']='00000000-0000-4000-a000-0000000000'.($k==='budget_band'?'07':'08'); $u[$k]=$v; check(aikxContact($u,[],[],$send,$track,$dir)[0]===422,'Unknown '.$k.' is rejected with 422'); }
+  check($mailCount===$sentMails,'Rejected values send no mail');
+  $np = $base; $np['dapem_event_id']='00000000-0000-4000-a000-000000000009';
+  $b2 = count($bodies); aikxContact($np,[],[],$capture,$track,$dir);
+  check(strpos($bodies[$b2],'Monthly budget: Not provided')!==false && strpos($bodies[$b2],'Branch: ')!==false,'Missing budget is accepted and labelled Not provided');
+  $long = $base; $long['dapem_event_id']='00000000-0000-4000-a000-00000000000a'; $long['landing_page']="/x\r\nBcc: a@b.test".str_repeat('a',500); $long['branch']=str_repeat('b',500);
+  $b3 = count($bodies); aikxContact($long,[],[],$capture,$track,$dir);
+  $lines = explode("\n",$bodies[$b3]);
+  $lp = array_values(array_filter($lines,function($l){return strpos($l,'Landing page: ')===0;}))[0];
+  check(strlen($lp)<=300+strlen('Landing page: ') && !preg_match('/^Bcc:/m',$bodies[$b3]),'Landing page is capped and newline-stripped');
+  foreach($events as $ev) check(!isset($ev['budget_band']) && !isset($ev['landing_page']) && !isset($ev['branch']) && !isset($ev['referrer_page']),'Dapem event carries no qualification fields');
+  echo "Sample enquiry email body:\n----\n".$qb."\n----\n";
   echo "Contact acceptance, consent, deduplication, collector retries and PII isolation pass.\n";
 } finally {
   foreach(glob($dir.'/*.json')?:[] as $file) unlink($file);
