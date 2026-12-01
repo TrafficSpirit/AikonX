@@ -49,7 +49,8 @@
     { t: 'Design &amp; Conversion', i: 'funnel', l: [
       ['Website Design &amp; Development', '/services/web-design/'],
       ['Landing Pages &amp; Funnels', '/services/landing-pages/'],
-      ['Conversion Rate Optimization', '/services/conversion-rate-optimization/']] },
+      ['Conversion Rate Optimization', '/services/conversion-rate-optimization/'],
+      ['UX &amp; UI Design', '/services/ux-ui-design/']] },
     { t: 'Data &amp; Insight', i: 'chart', l: [
       ['Analytics &amp; Tracking Setup', '/services/analytics-tracking/'],
       ['Attribution &amp; Reporting', '/services/attribution-reporting/'],

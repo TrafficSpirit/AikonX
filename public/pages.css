@@ -128,4 +128,14 @@ img,svg,video,iframe{max-width:100%}
 table,pre{max-width:100%}
 pre{overflow-x:auto}
 @media(max-width:1000px){.sx-mega{display:none}.sx-wrap{width:100%}}
+/* Service page tables, byline, price label, inline enquiry form */
+.table-wrap{max-width:100%;overflow-x:auto;margin-top:24px;-webkit-overflow-scrolling:touch}
+.table-wrap table{width:100%;min-width:560px;border-collapse:collapse;background:#fff;font-size:15px;line-height:1.5}
+.table-wrap th,.table-wrap td{padding:14px 16px;border:1px solid #e3e6ea;text-align:left;vertical-align:top;color:#1a1a1a}
+.table-wrap thead th{background:#f1f5fa;font-weight:600}
+.table-wrap tbody th{font-weight:600}
+.table-wrap a{color:#006cd2;text-decoration:underline}
+.byline{margin-top:10px;color:#59646d;font-size:.95rem}.byline a{color:#006cd2;text-decoration:underline}
+.price-label{display:inline-block;margin:6px 0 12px;padding:6px 12px;background:#e8f2fb;color:#004a96;font-weight:600;font-size:.95rem}
+.contact-form--inline{max-width:860px;margin-top:24px}
 @media(max-width:420px){.stats{grid-template-columns:1fr}.faq-list details{padding:16px}.contact-form{padding:20px 16px}}

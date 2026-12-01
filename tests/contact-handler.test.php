@@ -27,6 +27,15 @@ try {
   $retried=aikxContact($retry,[],[],$send,$track,$dir);
   check($mailCount===3 && $retried[1]['trackingRecorded'],'Collector failures retry without resending the enquiry');
   check($events[1]['testId']===$retry['dapem_test_id'],'Labelled tests retain their collector challenge');
+  $bodies = [];
+  $capture = function($reply,$subject,$body) use (&$bodies) { $bodies[] = $body; return true; };
+  $svc = $base; $svc['dapem_event_id']='00000000-0000-4000-a000-000000000004'; $svc['service']='ux_ui_design'; $svc['source_url']='https://aikonx.com.au/services/ux-ui-design/'; $svc['page']='UX/UI Design service page'; $svc['dapem_path']='/services/ux-ui-design/';
+  check(aikxContact($svc,[],[],$capture,$track,$dir)[1]['accepted'],'Service-page enquiries are accepted');
+  check(strpos($bodies[0],'Service: ux_ui_design')!==false && strpos($bodies[0],'Source URL: https://aikonx.com.au/services/ux-ui-design/')!==false,'Owner email includes service and source URL');
+  check(end($events)['path']==='/services/ux-ui-design/','Service paths are allowed');
+  $evil = $base; $evil['dapem_event_id']='00000000-0000-4000-a000-000000000005'; $evil['service']='bad'; $evil['source_url']='https://evil.example/x'; $evil['dapem_path']='/other/';
+  aikxContact($evil,[],[],$capture,$track,$dir);
+  check(strpos($bodies[1],'Service:')===false && strpos($bodies[1],'Source URL:')===false && end($events)['path']==='/contact/','Unknown service, foreign URL and path are ignored');
   echo "Contact acceptance, consent, deduplication, collector retries and PII isolation pass.\n";
 } finally {
   foreach(glob($dir.'/*.json')?:[] as $file) unlink($file);
