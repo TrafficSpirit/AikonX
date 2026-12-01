@@ -27,6 +27,13 @@
   var idle = label ? label.textContent : '';
   var submissionId = null;
   var inFlight = false;
+  /* GA4 lead parameters: identifiers only, never name, email, company or message. */
+  function leadParams() {
+    var d = form.dataset || {};
+    var p = { form_id: d.formId || 'contact_page', form_name: d.formName || 'contact', form_location: d.formLocation || 'contact_page', form_page: location.pathname };
+    if (d.service) { p.service = d.service; p.page_path = location.pathname; }
+    return p;
+  }
   function say(message, ok) { if (note) { note.textContent = message; note.style.color = ok ? '' : '#e5483a'; note.hidden = false; } }
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -51,7 +58,7 @@
         return response.json();
       }).then(function (result) {
         if (result.accepted !== true || !result.eventId) throw new Error('The server did not confirm this enquiry.');
-        if (consented() && typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form_name: 'contact', form_page: location.pathname });
+        if (consented() && typeof window.gtag === 'function') window.gtag('event', 'generate_lead', leadParams());
         observe(result.eventId, testId);
         say('Thanks! We will be in touch within two business days.', true);
         form.reset(); submissionId = null;

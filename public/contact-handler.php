@@ -28,9 +28,17 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
         if ($testId && !preg_match('/^[a-f0-9-]{36}$/i', $testId)) return [400, ['accepted' => false, 'error' => 'Invalid tracking test identifier.']];
         $subject = ($testId ? '[Dapem tracking test] ' : '') . 'Website enquiry';
         $body = "Name: " . $name . "\nEmail: " . $email . "\nCompany: " . $company . "\n\n" . $message;
+        $services = ['ux_ui_design', 'conversion_rate_optimization', 'web_design', 'website_redesign', 'ai_marketing_automation', 'website_cost_guide', 'landing_pages', 'analytics_tracking', 'attribution_reporting', 'marketing_audits'];
+        $service = (string)($post['service'] ?? '');
+        if (!in_array($service, $services, true)) $service = '';
+        $sourceUrl = trim((string)($post['source_url'] ?? ''));
+        if (strlen($sourceUrl) > 300 || preg_match('/[\r\n]/', $sourceUrl) || !preg_match('#^https://aikonx\.com\.au/[A-Za-z0-9/_\-.]*$#', $sourceUrl)) $sourceUrl = '';
+        $pageLabel = preg_replace('/[\r\n]+/', ' ', substr(trim((string)($post['page'] ?? '')), 0, 120));
+        $extra = ($service ? "Service: " . $service . "\n" : '') . ($sourceUrl ? "Source URL: " . $sourceUrl . "\n" : '') . ($pageLabel ? "Page: " . $pageLabel . "\n" : '');
+        if ($extra) $body = $extra . "\n" . $body;
         if (!$sendMail($email, $subject, $body)) return [502, ['accepted' => false, 'error' => 'Your enquiry could not be accepted. Please email hello@aikonx.com.au.']];
         $path = (string)($post['dapem_path'] ?? '/contact/');
-        if (!in_array($path, ['/', '/contact', '/contact/'], true)) $path = '/contact/';
+        if (!in_array($path, ['/', '/contact', '/contact/'], true) && !preg_match('#^/services/[a-z0-9-]+/$#', $path)) $path = '/contact/';
         $event = ['eventId' => $id, 'event' => 'enquiry_received', 'path' => $path, 'formId' => 'contact', 'channel' => 'unknown', 'occurredAt' => gmdate('Y-m-d\TH:i:s\Z')];
         if ($testId) $event['testId'] = $testId;
         $recorded = false;
