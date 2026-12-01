@@ -231,12 +231,6 @@ button{ font:inherit; border:0; cursor:pointer; }
 .btn--light .btn__icon{ background:#0053a3; color:#fff; }
 .btn--light:hover .btn__icon{ background:#fff; color:#006cd2; }
 
-/* Hero-only red "Book Demo" variant (white on #DC2626 = 4.83:1) */
-.btn--hero-red{ background:#DC2626; color:#fff; }
-.btn--hero-red::before{ background:#B91C1C; }
-.btn--hero-red .btn__icon{ background:#991B1B; color:#fff; }
-.btn--hero-red:hover .btn__icon{ background:#fff; color:#B91C1C; }
-
 .btn--ghost{
   padding:12px 26px;
   color:#006cd2;
