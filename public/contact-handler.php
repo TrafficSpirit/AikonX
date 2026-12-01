@@ -9,6 +9,17 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
     $message = trim((string)($post['message'] ?? ''));
     if (!$name || strlen($name) > 200 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254 || preg_match('/[\r\n]/', $email) || strlen($company) > 300 || strlen($message) > 5000)
         return [422, ['accepted' => false, 'error' => 'Please check your name, email and message.']];
+    /* Qualification fields: allowlisted values (code => label for the owner email). Missing = 'Not provided'; unknown = rejected. */
+    $budgets = ['under_1500' => 'Under $1,500', '1500_3000' => '$1,500–$3,000', '3000_6000' => '$3,000–$6,000', '6000_plus' => '$6,000+'];
+    $terms = ['yes' => 'Yes', 'maybe' => 'Maybe', 'no' => 'No'];
+    $budgetCode = trim((string)($post['budget_band'] ?? ''));
+    $termCode = trim((string)($post['term_openness'] ?? ''));
+    if (($budgetCode !== '' && !isset($budgets[$budgetCode])) || ($termCode !== '' && !isset($terms[$termCode])))
+        return [422, ['accepted' => false, 'error' => 'Please check your budget and engagement answers.']];
+    $clean = function ($v) { return preg_replace('/[\r\n]+/', ' ', substr(trim((string)$v), 0, 300)); };
+    $landing = $clean($post['landing_page'] ?? '');
+    $referrer = $clean($post['referrer_page'] ?? '');
+    $branch = $clean($post['branch'] ?? '');
     if (!$id) { $hex = bin2hex(random_bytes(16)); $id = substr($hex,0,8).'-'.substr($hex,8,4).'-4'.substr($hex,13,3).'-a'.substr($hex,17,3).'-'.substr($hex,20); }
     if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', $id)) return [400, ['accepted' => false, 'error' => 'Invalid submission identifier.']];
     if (!is_dir($storage) && !mkdir($storage, 0700, true)) return [503, ['accepted' => false, 'error' => 'The enquiry service is temporarily unavailable.']];
@@ -28,6 +39,9 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
         if ($testId && !preg_match('/^[a-f0-9-]{36}$/i', $testId)) return [400, ['accepted' => false, 'error' => 'Invalid tracking test identifier.']];
         $subject = ($testId ? '[Dapem tracking test] ' : '') . 'Website enquiry';
         $body = "Name: " . $name . "\nEmail: " . $email . "\nCompany: " . $company . "\n\n" . $message;
+        $body .= "\n\nMonthly budget: " . ($budgetCode !== '' ? $budgets[$budgetCode] : 'Not provided')
+            . "\nOpen to 12 months: " . ($termCode !== '' ? $terms[$termCode] : 'Not provided')
+            . "\nLanding page: " . $landing . "\nReferrer: " . $referrer . "\nBranch: " . $branch;
         $services = ['ux_ui_design', 'conversion_rate_optimization', 'web_design', 'website_redesign', 'ai_marketing_automation', 'website_cost_guide', 'landing_pages', 'analytics_tracking', 'attribution_reporting', 'marketing_audits'];
         $service = (string)($post['service'] ?? '');
         if (!in_array($service, $services, true)) $service = '';

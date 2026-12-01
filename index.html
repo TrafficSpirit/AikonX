@@ -544,6 +544,16 @@
             <label for="cf-msg">What do you need help with?</label>
             <textarea id="cf-msg" name="message" rows="3" placeholder="A few words about your goals..."></textarea>
           </div>
+          <div class="field">
+            <label for="cf-budget">Monthly marketing budget</label>
+            <select id="cf-budget" name="budget_band" required aria-describedby="cf-budget-error"><option value="" selected>Select a budget</option><option value="under_1500">Under $1,500</option><option value="1500_3000">$1,500&ndash;$3,000</option><option value="3000_6000">$3,000&ndash;$6,000</option><option value="6000_plus">$6,000+</option></select>
+            <p class="field__error" id="cf-budget-error" hidden>Please choose your monthly marketing budget.</p>
+          </div>
+          <div class="field">
+            <label for="cf-term">Open to a 12-month engagement?</label>
+            <select id="cf-term" name="term_openness" required aria-describedby="cf-term-error"><option value="" selected>Select an answer</option><option value="yes">Yes</option><option value="maybe">Maybe</option><option value="no">No</option></select>
+            <p class="field__error" id="cf-term-error" hidden>Please tell us whether you are open to a 12-month engagement.</p>
+          </div>
           <button class="btn btn--cta" type="submit">
             <span class="btn__label">Send message</span>
             <span class="btn__icon">

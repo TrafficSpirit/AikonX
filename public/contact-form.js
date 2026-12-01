@@ -18,6 +18,26 @@
   window.addEventListener('aikx:analytics-consent', function (event) {
     if (window.dapemMeasurement) window.dapemMeasurement.setConsent(event.detail === true);
   });
+  /* Enquiry qualification context. First-party sessionStorage only: a path, no personal data, independent of analytics consent. */
+  var BRANCH_LABEL = 'AI Search & SEO';
+  /* Edit this list to extend the 'AI Search & SEO' branch. Matched as a prefix of the first page of the session. */
+  var BRANCH_PREFIXES = [
+    '/services/ai-search-optimization/', '/services/ai-search-optimisation/', '/services/generative-engine-optimisation/',
+    '/services/answer-engine-optimisation/', '/services/chatgpt-seo/', '/pricing/seo-packages/', '/ai-visibility-audit/',
+    '/services/seo/', '/services/local-seo/',
+    '/blog/generative-engine-optimisation/', '/blog/get-cited-in-google-ai-overviews/', '/blog/ai-visibility-reports-explained/',
+    '/blog/brand-ai-overviews-right-column/', '/blog/deepseek-search-api-authority-tiers/', '/blog/ai-visibility-audit/'
+  ];
+  try { if (!sessionStorage.getItem('aikx_landing_page')) sessionStorage.setItem('aikx_landing_page', location.pathname); } catch (e) {}
+  function landingPage() { var v = ''; try { v = sessionStorage.getItem('aikx_landing_page') || ''; } catch (e) {} return v || location.pathname; }
+  function referrerPage() {
+    try { if (!document.referrer) return ''; var u = new URL(document.referrer); return u.origin + u.pathname; } catch (e) { return ''; }
+  }
+  function branchFor(path) {
+    var p = String(path || '').toLowerCase();
+    for (var i = 0; i < BRANCH_PREFIXES.length; i++) if (p.indexOf(BRANCH_PREFIXES[i]) === 0) return BRANCH_LABEL;
+    return '';
+  }
   // Visiting /thank-you/ does not prove a submission was accepted.
   var form = document.querySelector('.contact-form');
   if (!form) return;
@@ -32,19 +52,47 @@
     var d = form.dataset || {};
     var p = { form_id: d.formId || 'contact_page', form_name: d.formName || 'contact', form_location: d.formLocation || 'contact_page', form_page: location.pathname };
     if (d.service) { p.service = d.service; p.page_path = location.pathname; }
+    var b = form.querySelector('[name="budget_band"]');
+    p.budget_band = (b && b.value) || '';
+    p.landing_page = landingPage();
+    p.branch = branchFor(p.landing_page);
     return p;
   }
+  function clearErrors() {
+    var errs = form.querySelectorAll ? form.querySelectorAll('.field__error') : [];
+    for (var i = 0; i < errs.length; i++) errs[i].hidden = true;
+    var sels = form.querySelectorAll ? form.querySelectorAll('select[aria-invalid]') : [];
+    for (var j = 0; j < sels.length; j++) sels[j].removeAttribute('aria-invalid');
+  }
+  /* Accessible error: visible message linked by aria-describedby, aria-invalid, and focus moved to the field. */
+  function fieldError(el) {
+    var id = el.getAttribute('aria-describedby');
+    var err = id ? form.querySelector('#' + id) : null;
+    clearErrors();
+    if (err) err.hidden = false;
+    el.setAttribute('aria-invalid', 'true');
+    el.focus();
+  }
   function say(message, ok) { if (note) { note.textContent = message; note.style.color = ok ? '' : '#e5483a'; note.hidden = false; } }
+  form.addEventListener('change', function (event) { var t = event && event.target; if (t && t.tagName === 'SELECT' && t.value) clearErrors(); });
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (inFlight) return;
     var trap = form.querySelector('[name="bot-field"]');
     if (trap && trap.value) return;
-    if (!form.checkValidity()) { form.reportValidity(); return; }
+    if (!form.checkValidity()) {
+      var bad = form.querySelector(':invalid');
+      if (bad && bad.tagName === 'SELECT') fieldError(bad); else form.reportValidity();
+      return;
+    }
+    clearErrors();
     inFlight = true;
     submissionId = submissionId || crypto.randomUUID();
     var data = new URLSearchParams(new FormData(form));
     var testId = new URLSearchParams(location.hash.slice(1)).get('dapem-test');
+    data.set('landing_page', landingPage());
+    data.set('referrer_page', referrerPage());
+    data.set('branch', branchFor(landingPage()));
     data.set('dapem_event_id', submissionId);
     data.set('dapem_path', location.pathname);
     data.set('dapem_analytics_consent', consented() ? 'granted' : 'denied');
