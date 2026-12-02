@@ -686,6 +686,52 @@ body.is-ready .nav{ opacity:1; }
 
 @media (max-width:560px){ .contact-form{ grid-template-columns:1fr; } }
 
+/* Required-field marker and invalid text inputs (contact form) */
+.field__req{ color:#b3261e; font-weight:700; }
+.field input[aria-invalid=true]{ border-color:#b3261e; }
+
+/* Homepage free-audit popup. Built lazily by /audit-popup.js on first open. */
+.ap{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(8,20,40,.62); }
+.ap__dialog{ position:relative; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); width:min(1060px,100%); max-height:calc(100vh - 48px); max-height:calc(100dvh - 48px); overflow:auto; background:#fff; color:#0a0a0a; border-top:4px solid #006cd2; box-shadow:0 40px 90px -30px rgba(0,30,70,.6); animation:ap-in .28s cubic-bezier(.16,1,.3,1) both; }
+.ap__dialog:focus{ outline:none; }
+.ap__close{ position:absolute; top:10px; right:12px; z-index:2; width:44px; height:44px; background:transparent; color:#0a0a0a; font-size:34px; line-height:1; display:grid; place-items:center; }
+.ap__close:hover{ color:#006cd2; }
+.ap__close:focus-visible,.ap__submit:focus-visible{ outline:2px solid #006cd2; outline-offset:2px; }
+.ap__side{ display:flex; flex-direction:column; gap:28px; padding:clamp(28px,4vw,56px); background:#f1f6fc; }
+.ap__logo{ width:128px; height:auto; display:block; aspect-ratio:128/51; }
+.ap__title{ font-size:clamp(1.5rem,2.6vw,2.1rem); font-weight:600; letter-spacing:-.03em; line-height:1.15; }
+.ap__quote{ margin:0; display:flex; flex-direction:column; gap:16px; }
+.ap__quote blockquote{ font-size:1rem; line-height:1.6; color:#1a1a1a; }
+.ap__quote figcaption{ display:flex; flex-direction:column; gap:2px; font-size:.9rem; }
+.ap__quote figcaption span{ color:#4b5359; }
+.ap__main{ padding:clamp(28px,4vw,56px); }
+.ap__form{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.ap__field{ display:flex; flex-direction:column; gap:7px; min-width:0; }
+.ap__field--full,.ap__submit,.ap__note{ grid-column:1 / -1; }
+.ap__field label{ font-size:.85rem; font-weight:600; }
+.ap__req{ color:#b3261e; }
+.ap__field input,.ap__field select{ font:inherit; font-size:1rem; color:#0a0a0a; background:#eef4fb; border:1px solid #dfe7ef; border-radius:0; padding:12px 14px; width:100%; }
+.ap__field input:hover,.ap__field select:hover{ border-color:#b8cfe5; }
+.ap__field input:focus,.ap__field select:focus{ outline:none; border-color:#006cd2; background:#fff; box-shadow:0 0 0 3px rgba(0,108,210,.2); }
+.ap__field [aria-invalid=true]{ border-color:#b3261e; }
+.ap__error{ color:#b3261e; font-size:.85rem; margin:0; }
+.ap__note{ color:#b3261e; font-weight:500; margin:0; }
+.ap__success{ display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:24px 0; }
+.ap__success:focus{ outline:none; }
+.ap__success h3{ font-size:1.5rem; font-weight:600; letter-spacing:-.02em; line-height:1.2; }
+.ap__success p{ color:#1a1a1a; line-height:1.6; }
+@keyframes ap-in{ from{ opacity:0; transform:translateY(16px); } to{ opacity:1; transform:none; } }
+@keyframes ap-sheet{ from{ transform:translateY(100%); } to{ transform:none; } }
+@media (max-width:820px){
+  .ap{ padding:0; align-items:stretch; }
+  .ap__dialog{ grid-template-columns:1fr; width:100%; max-height:none; height:100vh; height:100dvh; border-top:0; animation-name:ap-sheet; }
+  .ap__side{ gap:18px; padding:24px 20px; }
+  .ap__logo{ width:104px; }
+  .ap__main{ padding:24px 20px 32px; }
+}
+@media (max-width:560px){ .ap__form{ grid-template-columns:1fr; } }
+@media (prefers-reduced-motion:reduce){ .ap__dialog{ animation:none; } }
+
 /* Footer */
 .footer{ background:#0a0a0a; color:#fff; }
 .footer__top{

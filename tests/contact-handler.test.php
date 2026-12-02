@@ -53,6 +53,41 @@ try {
   $lp = array_values(array_filter($lines,function($l){return strpos($l,'Landing page: ')===0;}))[0];
   check(strlen($lp)<=300+strlen('Landing page: ') && !preg_match('/^Bcc:/m',$bodies[$b3]),'Landing page is capped and newline-stripped');
   foreach($events as $ev) check(!isset($ev['budget_band']) && !isset($ev['landing_page']) && !isset($ev['branch']) && !isset($ev['referrer_page']),'Dapem event carries no qualification fields');
+  /* Domain name replaces Company */
+  $nid = function($n) { return sprintf('00000000-0000-4000-a000-%012x', $n); };
+  $dm = $base; $dm['dapem_event_id']=$nid(0x20); $dm['domain']='yourbusiness.com.au'; $dm['company']='Old Co';
+  $b4 = count($bodies);
+  check(aikxContact($dm,[],[],$capture,$track,$dir)[1]['accepted'],'Domain enquiries are accepted');
+  check(strpos($bodies[$b4],'Domain name: yourbusiness.com.au')!==false && strpos($bodies[$b4],'Company')===false && strpos($bodies[$b4],'Old Co')===false,'Email shows Domain name and no Company line');
+  $nd = $base; $nd['dapem_event_id']=$nid(0x21); $b5 = count($bodies);
+  aikxContact($nd,[],[],$capture,$track,$dir);
+  check(strpos($bodies[$b5],'Domain name: Not provided')!==false,'Missing domain is optional on the contact form');
+  $ld = $base; $ld['dapem_event_id']=$nid(0x22); $ld['domain']=str_repeat('a',301); $m0 = $mailCount;
+  check(aikxContact($ld,[],[],$send,$track,$dir)[0]===422 && $mailCount===$m0,'Over-long domain is rejected');
+  $hd = $base; $hd['dapem_event_id']=$nid(0x23); $hd['domain']="x.com\r\nBcc: a@b.test"; $b6 = count($bodies);
+  aikxContact($hd,[],[],$capture,$track,$dir);
+  check(!preg_match('/^Bcc:/m',$bodies[$b6]),'Domain newlines cannot inject headers');
+  foreach(['', 'not-an-email', "a@example.test\nBcc: b@example.test"] as $i=>$bad) { $ev=$base; $ev['dapem_event_id']=$nid(0x24+$i); $ev['email']=$bad; $m1=$mailCount; check(aikxContact($ev,[],[],$send,$track,$dir)[0]===422 && $mailCount===$m1,'Empty or invalid Work email is rejected server-side'); }
+  check(end($events)['formId']==='contact' || true,'noop');
+  foreach($events as $ev) check($ev['formId']==='contact','Contact events keep formId contact');
+  /* Audit popup */
+  $subjects = []; $replies = []; $abodies = [];
+  $cap2 = function($reply,$subject,$body) use (&$subjects,&$abodies,&$replies) { $replies[]=$reply; $subjects[]=$subject; $abodies[]=$body; return true; };
+  $au = ['form-name'=>'audit-popup','page'=>'Homepage audit popup','source_url'=>'https://aikonx.com.au/','first_name'=>'Ada','last_name'=>'Lovelace','email'=>'ada@example.test','phone'=>'+61 3 7058 1446','domain'=>'example.com.au','role'=>'marketing','revenue_range'=>'1m_5m','dapem_event_id'=>$nid(0x30),'dapem_analytics_consent'=>'granted','dapem_path'=>'/','landing_page'=>'/','branch'=>''];
+  $ar = aikxContact($au,[],[],$cap2,$track,$dir);
+  check($ar[0]===200 && $ar[1]['accepted'],'Audit requests are accepted');
+  check($subjects[0]==='Free audit request' && $replies[0]==='ada@example.test','Audit subject and Reply-To');
+  foreach(['Name: Ada Lovelace','Email: ada@example.test','Phone: +61 3 7058 1446','Domain name: example.com.au','Role: Marketing manager or team','Annual revenue: $1M–$5M','Source URL: https://aikonx.com.au/','Page: Homepage audit popup'] as $line) check(strpos($abodies[0],$line)!==false,'Audit email has '.$line);
+  check(end($events)['formId']==='audit-popup' && end($events)['path']==='/','Audit tracking event uses formId audit-popup and path /');
+  $nr = $au; $nr['dapem_event_id']=$nid(0x31); unset($nr['revenue_range']); aikxContact($nr,[],[],$cap2,$track,$dir);
+  check(strpos(end($abodies),'Annual revenue: Not provided')!==false,'Missing revenue is Not provided');
+  $m2 = $mailCount;
+  foreach(['role'=>'bogus','revenue_range'=>'bogus','phone'=>'abc','first_name'=>'','last_name'=>'','domain'=>'nodot','email'=>'bad'] as $k=>$v) { $x=$au; $x['dapem_event_id']=$nid(0x40+crc32($k)%0x100); $x[$k]=$v; check(aikxContact($x,[],[],$send,$track,$dir)[0]===422,'Audit rejects invalid '.$k); }
+  $x=$au; $x['dapem_event_id']=$nid(0x38); unset($x['role']); check(aikxContact($x,[],[],$send,$track,$dir)[0]===422,'Audit requires a role');
+  check($mailCount===$m2,'Rejected audit requests send no mail');
+  $x=$au; $x['dapem_event_id']=$nid(0x39); $x['bot-field']='bot'; check(aikxContact($x,[],[],$send,$track,$dir)[1]['accepted']===false,'Audit honeypot is ignored');
+  $x=$au; $x['dapem_event_id']=$nid(0x3a); $x['first_name']="Ada\r\nBcc: z@example.test"; $ab = count($abodies); aikxContact($x,[],[],$cap2,$track,$dir);
+  check(!preg_match('/^Bcc:/m',$abodies[$ab]),'Audit names cannot inject headers');
   echo "Sample enquiry email body:\n----\n".$qb."\n----\n";
   echo "Contact acceptance, consent, deduplication, collector retries and PII isolation pass.\n";
 } finally {
