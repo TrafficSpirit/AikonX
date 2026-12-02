@@ -63,6 +63,8 @@
 .post-byline{display:inline-flex;align-items:center;gap:12px;margin-top:22px;text-align:left}
 .post-byline img{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:#f5ece2;object-fit:cover}
 .post-byline__name{display:block;color:#0a0a0a;font-size:15px;font-weight:600;line-height:1.3}
+.post-byline__name a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.post-byline__name a:hover{color:#006cd2}
 .post-byline__meta{display:block;color:#6b7378;font-size:14px;line-height:1.4}
 
 /* Cover image: same centre axis as the reading column */
