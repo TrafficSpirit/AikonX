@@ -32,11 +32,11 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
     }
     /* Qualification fields: allowlisted values (code => label for the owner email). Missing = 'Not provided'; unknown = rejected. */
     $budgets = ['under_1500' => 'Under $1,500', '1500_3000' => '$1,500–$3,000', '3000_6000' => '$3,000–$6,000', '6000_plus' => '$6,000+'];
-    $terms = ['yes' => 'Yes', 'maybe' => 'Maybe', 'no' => 'No'];
+    /* The 12-month engagement question was removed from the form; any term_openness value is ignored. */
     $budgetCode = trim((string)($post['budget_band'] ?? ''));
-    $termCode = trim((string)($post['term_openness'] ?? ''));
-    if (($budgetCode !== '' && !isset($budgets[$budgetCode])) || ($termCode !== '' && !isset($terms[$termCode])))
-        return [422, ['accepted' => false, 'error' => 'Please check your budget and engagement answers.']];
+    
+    if (($budgetCode !== '' && !isset($budgets[$budgetCode])))
+        return [422, ['accepted' => false, 'error' => 'Please check your budget answer.']];
     $clean = function ($v) { return preg_replace('/[\r\n]+/', ' ', substr(trim((string)$v), 0, 300)); };
     $landing = $clean($post['landing_page'] ?? '');
     $referrer = $clean($post['referrer_page'] ?? '');
@@ -66,7 +66,7 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
         } else {
             $body = "Name: " . $name . "\nEmail: " . $email . "\nDomain name: " . ($domain !== '' ? $domain : 'Not provided') . "\n\n" . $message;
             $body .= "\n\nMonthly budget: " . ($budgetCode !== '' ? $budgets[$budgetCode] : 'Not provided')
-                . "\nOpen to 12 months: " . ($termCode !== '' ? $terms[$termCode] : 'Not provided')
+                
                 . "\nLanding page: " . $landing . "\nReferrer: " . $referrer . "\nBranch: " . $branch;
         }
         $services = ['ux_ui_design', 'conversion_rate_optimization', 'web_design', 'website_redesign', 'ai_marketing_automation', 'website_cost_guide', 'landing_pages', 'analytics_tracking', 'attribution_reporting', 'marketing_audits'];

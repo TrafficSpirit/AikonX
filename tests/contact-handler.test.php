@@ -40,9 +40,10 @@ try {
   $before = count($bodies);
   check(aikxContact($q,[],[],$capture,$track,$dir)[1]['accepted'],'Qualified enquiries are accepted');
   $qb = $bodies[$before];
-  foreach(['Monthly budget: $1,500–$3,000','Open to 12 months: Maybe','Landing page: /services/seo/','Referrer: https://www.google.com/search','Branch: AI Search & SEO'] as $line) check(strpos($qb,$line)!==false,'Email body has '.$line);
+  foreach(['Monthly budget: $1,500–$3,000','Landing page: /services/seo/','Referrer: https://www.google.com/search','Branch: AI Search & SEO'] as $line) check(strpos($qb,$line)!==false,'Email body has '.$line);
+  check(strpos($qb,'Open to 12 months')===false,'Removed 12-month question is ignored and not emailed');
   $sentMails = $mailCount;
-  foreach(['budget_band'=>'bogus','term_openness'=>'later'] as $k=>$v) { $u=$base; $u['dapem_event_id']='00000000-0000-4000-a000-0000000000'.($k==='budget_band'?'07':'08'); $u[$k]=$v; check(aikxContact($u,[],[],$send,$track,$dir)[0]===422,'Unknown '.$k.' is rejected with 422'); }
+  foreach(['budget_band'=>'bogus'] as $k=>$v) { $u=$base; $u['dapem_event_id']='00000000-0000-4000-a000-0000000000'.($k==='budget_band'?'07':'08'); $u[$k]=$v; check(aikxContact($u,[],[],$send,$track,$dir)[0]===422,'Unknown '.$k.' is rejected with 422'); }
   check($mailCount===$sentMails,'Rejected values send no mail');
   $np = $base; $np['dapem_event_id']='00000000-0000-4000-a000-000000000009';
   $b2 = count($bodies); aikxContact($np,[],[],$capture,$track,$dir);
