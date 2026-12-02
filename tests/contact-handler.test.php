@@ -40,10 +40,21 @@ try {
   $before = count($bodies);
   check(aikxContact($q,[],[],$capture,$track,$dir)[1]['accepted'],'Qualified enquiries are accepted');
   $qb = $bodies[$before];
-  foreach(['Monthly budget: $1,500–$3,000','Open to 12 months: Maybe','Landing page: /services/seo/','Referrer: https://www.google.com/search','Branch: AI Search & SEO'] as $line) check(strpos($qb,$line)!==false,'Email body has '.$line);
+  foreach(['Monthly budget: $1,500–$3,000','Landing page: /services/seo/','Referrer: https://www.google.com/search','Branch: AI Search & SEO'] as $line) check(strpos($qb,$line)!==false,'Email body has '.$line);
+  check(stripos($qb,'12 months')===false && stripos($qb,'12-month')===false && strpos($qb,'Maybe')===false,'A stray term_openness value is ignored and never reaches the email');
   $sentMails = $mailCount;
-  foreach(['budget_band'=>'bogus','term_openness'=>'later'] as $k=>$v) { $u=$base; $u['dapem_event_id']='00000000-0000-4000-a000-0000000000'.($k==='budget_band'?'07':'08'); $u[$k]=$v; check(aikxContact($u,[],[],$send,$track,$dir)[0]===422,'Unknown '.$k.' is rejected with 422'); }
+  $u=$base; $u['dapem_event_id']='00000000-0000-4000-a000-000000000007'; $u['budget_band']='bogus'; $ur=aikxContact($u,[],[],$send,$track,$dir);
+  check($ur[0]===422 && $ur[1]['error']==='Please check your budget answer.','Unknown budget_band is rejected with 422');
   check($mailCount===$sentMails,'Rejected values send no mail');
+  /* The 12-month question was removed: a stray term_openness value is accepted and ignored, even an unknown one. */
+  $st=$base; $st['dapem_event_id']='00000000-0000-4000-a000-000000000008'; $st['term_openness']='later'; $sb=count($bodies);
+  check(aikxContact($st,[],[],$capture,$track,$dir)[1]['accepted'],'Stray term_openness is accepted');
+  check(stripos($bodies[$sb],'12 months')===false && stripos($bodies[$sb],'12-month')===false && stripos($bodies[$sb],'later')===false,'Stray term_openness is ignored');
+  /* A submission without term_openness is accepted and the email has no 12-month line. */
+  $nt=$base; $nt['dapem_event_id']='00000000-0000-4000-a000-00000000000b'; $nt['budget_band']='3000_6000'; unset($nt['term_openness']); $nb=count($bodies);
+  $ntr=aikxContact($nt,[],[],$capture,$track,$dir);
+  check($ntr[0]===200 && $ntr[1]['accepted'],'Submission without term_openness is accepted');
+  check(strpos($bodies[$nb],'Monthly budget: $3,000–$6,000')!==false && stripos($bodies[$nb],'12 months')===false && stripos($bodies[$nb],'12-month')===false && stripos($bodies[$nb],'Open to')===false,'Email has no 12-month line');
   $np = $base; $np['dapem_event_id']='00000000-0000-4000-a000-000000000009';
   $b2 = count($bodies); aikxContact($np,[],[],$capture,$track,$dir);
   check(strpos($bodies[$b2],'Monthly budget: Not provided')!==false && strpos($bodies[$b2],'Branch: ')!==false,'Missing budget is accepted and labelled Not provided');

@@ -87,7 +87,7 @@
     var emailInvalid = !!(emailEl && emailEl.getAttribute('aria-describedby') && emailBad(emailEl));
     var valid = form.checkValidity();
     if (!valid || emailInvalid) {
-      /* Fields with a linked inline error (Work email, budget, term) get the accessible error; others use the native prompt. */
+      /* Fields with a linked inline error (Work email, budget) get the accessible error; others use the native prompt. */
       var bad = valid ? emailEl : form.querySelector(':invalid');
       if (bad && bad.getAttribute && bad.getAttribute('aria-describedby')) fieldError(bad); else form.reportValidity();
       return;
