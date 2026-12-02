@@ -1,6 +1,30 @@
 <?php
+/* Private-store helpers: directories are 0700, files 0600, and a deny-all .htaccess is added in case a store ever sits under the web root. */
+if (!function_exists('aikxPrivateDir')) {
+    function aikxPrivateDir(string $dir): bool {
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) return false;
+        @chmod($dir, 0700);
+        $deny = $dir . '/.htaccess';
+        if (!is_file($deny)) { @file_put_contents($deny, "Require all denied\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n"); @chmod($deny, 0600); }
+        return true;
+    }
+    function aikxWriteJson(string $path, array $data): bool {
+        $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        if ($json === false || @file_put_contents($tmp, $json, LOCK_EX) !== strlen($json)) { @unlink($tmp); return false; }
+        @chmod($tmp, 0600);
+        if (!@rename($tmp, $path)) { @unlink($tmp); return false; }
+        return true;
+    }
+    function aikxLogEmailFailure(string $dir, string $id, string $reason): void {
+        $line = gmdate('c') . ' lead=' . $id . ' email_failed reason=' . $reason . "\n";
+        $log = $dir . '/email-failures.log';
+        @file_put_contents($log, $line, FILE_APPEND | LOCK_EX); @chmod($log, 0600);
+        error_log('aikonx enquiry email failed: lead=' . $id . ' reason=' . $reason);
+    }
+}
 /* Server-side accepted enquiries only. Personal form contents go to the site owner, never Dapem. */
-function aikxContact(array $post, array $server, array $config, callable $sendMail, callable $track, string $storage): array {
+function aikxContact(array $post, array $server, array $config, callable $sendMail, callable $track, string $storage, ?string $leadStore = null): array {
     $id = (string)($post['dapem_event_id'] ?? '');
     if (!empty($post['bot-field'])) return [200, ['accepted' => false, 'ignored' => true]];
     $isAudit = trim((string)($post['form-name'] ?? 'contact')) === 'audit-popup';
@@ -41,7 +65,7 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
     $branch = $clean($post['branch'] ?? '');
     if (!$id) { $hex = bin2hex(random_bytes(16)); $id = substr($hex,0,8).'-'.substr($hex,8,4).'-4'.substr($hex,13,3).'-a'.substr($hex,17,3).'-'.substr($hex,20); }
     if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', $id)) return [400, ['accepted' => false, 'error' => 'Invalid submission identifier.']];
-    if (!is_dir($storage) && !mkdir($storage, 0700, true)) return [503, ['accepted' => false, 'error' => 'The enquiry service is temporarily unavailable.']];
+    if (!aikxPrivateDir($storage)) return [503, ['accepted' => false, 'error' => 'The enquiry service is temporarily unavailable.']];
     $lock = fopen($storage . '/' . $id . '.json', 'c+');
     if (!$lock || !flock($lock, LOCK_EX)) return [503, ['accepted' => false]];
     try {
@@ -75,7 +99,24 @@ function aikxContact(array $post, array $server, array $config, callable $sendMa
         $pageLabel = preg_replace('/[\r\n]+/', ' ', substr(trim((string)($post['page'] ?? '')), 0, 120));
         $extra = ($service ? "Service: " . $service . "\n" : '') . ($sourceUrl ? "Source URL: " . $sourceUrl . "\n" : '') . ($pageLabel ? "Page: " . $pageLabel . "\n" : '');
         if ($extra) $body = $extra . "\n" . $body;
-        if (!$sendMail($email, $subject, $body)) return [502, ['accepted' => false, 'error' => 'Your enquiry could not be accepted. Please email hello@aikonx.com.au.']];
+        /* 1. Back up the full lead privately BEFORE anything is reported as accepted. */
+        $leadStore = $leadStore ?: rtrim($storage, '/') . '/leads';
+        $leadFields = [];
+        foreach ($post as $k => $v) { if (is_string($v) && $k !== 'bot-field' && $k !== 'term_openness' && $k !== 'company') $leadFields[substr((string)$k, 0, 64)] = substr($v, 0, 5000); }
+        $lead = ['id' => $id, 'received_at' => gmdate('Y-m-d\TH:i:s\Z'), 'form_name' => $isAudit ? 'audit-popup' : 'contact', 'page' => $pageLabel, 'source_url' => $sourceUrl, 'service' => $service,
+            'fields' => $leadFields, 'email_subject' => $subject, 'email_body' => $body, 'email_status' => 'pending', 'email_attempts' => 0];
+        $leadPath = $leadStore . '/' . $id . '.json';
+        if (!aikxPrivateDir($leadStore) || !aikxWriteJson($leadPath, $lead)) return [503, ['accepted' => false, 'error' => 'Your enquiry could not be accepted. Please email hello@aikonx.com.au.']];
+        /* 2. Send by authenticated email. A failure is logged and recorded on the lead, never lost. */
+        try { $sent = $sendMail($email, $subject, $body); } catch (Throwable $e) { $sent = 'send_exception'; }
+        $lead['email_attempts'] = 1; $lead['email_attempted_at'] = gmdate('Y-m-d\TH:i:s\Z');
+        if ($sent === true) { $lead['email_status'] = 'sent'; }
+        else {
+            $reason = is_string($sent) ? substr(preg_replace('/[\r\n]+/', ' ', $sent), 0, 160) : 'send_failed';
+            $lead['email_status'] = 'failed'; $lead['email_error'] = $reason;
+            aikxLogEmailFailure($leadStore, $id, $reason);
+        }
+        aikxWriteJson($leadPath, $lead);
         $path = (string)($post['dapem_path'] ?? '/contact/');
         if (!in_array($path, ['/', '/contact', '/contact/'], true) && !preg_match('#^/services/[a-z0-9-]+/$#', $path)) $path = '/contact/';
         $event = ['eventId' => $id, 'event' => 'enquiry_received', 'path' => $path, 'formId' => $isAudit ? 'audit-popup' : 'contact', 'channel' => 'unknown', 'occurredAt' => gmdate('Y-m-d\TH:i:s\Z')];
