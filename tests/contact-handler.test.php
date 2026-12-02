@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../public/contact-handler.php';
+require __DIR__ . '/../public/aikx-mailer.php';
 function check($condition, $message) { if (!$condition) throw new Exception($message); }
 $dir = sys_get_temp_dir().'/aikx-contact-'.bin2hex(random_bytes(8));
 $mailCount = 0; $events = [];
@@ -12,12 +13,41 @@ try {
   check($mailCount===0 && count($events)===0,'Invalid forms do not send or track');
   $trap=$base; $trap['bot-field']='bot';
   check(aikxContact($trap,[],[],$send,$track,$dir)[1]['accepted']===false,'Honeypots do not count');
-  $failed=aikxContact($base,[],[],function(){return false;},$track,$dir);
-  check($failed[0]===502 && count($events)===0,'A failed mail handoff cannot create an enquiry event');
+  /* Email failure: the lead is still stored, the failure is logged and the visitor sees success. Tracking here always fails, which must not matter. */
+  $noTrack=function(){return false;};
+  $fl=$base; $fl['dapem_event_id']='00000000-0000-4000-a000-00000000000c'; $fl['domain']='x.com.au';
+  $failed=aikxContact($fl,[],[],function(){return 'SMTP AUTH failed with code 535';},$noTrack,$dir);
+  check($failed[0]===200 && $failed[1]['accepted']===true,'Email failure still accepts a stored lead');
+  $leadFile=$dir.'/leads/'.$fl['dapem_event_id'].'.json';
+  $rec=json_decode(file_get_contents($leadFile),true);
+  check($rec['email_status']==='failed' && strpos($rec['email_error'],'535')!==false,'Failed email is recorded on the lead for resend');
+  check($rec['fields']['name']==='Test Visitor' && $rec['fields']['domain']==='x.com.au' && $rec['fields']['message']==='Labelled local test only' && $rec['form_name']==='contact' && $rec['id']===$fl['dapem_event_id'] && $rec['received_at']!=='' && strpos($rec['email_body'],'Name: Test Visitor')!==false,'Lead stores all submitted fields, id, form name and timestamp');
+  check(!isset($rec['fields']['bot-field']) && !isset($rec['fields']['term_openness']),'Lead does not store honeypot or term_openness');
+  check(strpos(file_get_contents($dir.'/leads/email-failures.log'),$fl['dapem_event_id'])!==false,'Email failure is logged privately');
+  check((fileperms($leadFile)&0777)===0600 && (fileperms($dir.'/leads')&0777)===0700,'Lead files are 0600 and the store is 0700');
+  check(is_file($dir.'/leads/.htaccess'),'Lead store carries a deny rule');
+  $th=$base; $th['dapem_event_id']='00000000-0000-4000-a000-00000000000d';
+  $thr=aikxContact($th,[],[],function(){throw new Exception('boom');},$noTrack,$dir);
+  check($thr[1]['accepted']===true && json_decode(file_get_contents($dir.'/leads/'.$th['dapem_event_id'].'.json'),true)['email_status']==='failed','A throwing mailer is treated as an email failure');
+  /* Backup failure: nothing is accepted and no email is sent. */
+  $blocked=sys_get_temp_dir().'/aikx-blocked-'.bin2hex(random_bytes(4)); file_put_contents($blocked,'x');
+  $bf=$base; $bf['dapem_event_id']='00000000-0000-4000-a000-00000000000e'; $mc=$mailCount;
+  $br=aikxContact($bf,[],[],$send,$track,$dir,$blocked.'/leads');
+  check($br[0]===503 && $br[1]['accepted']===false && $mailCount===$mc,'A failed backup write is not accepted and sends nothing');
+  unlink($blocked);
+  /* Missing tracking: accepted regardless. */
+  $mt=$base; $mt['dapem_event_id']='00000000-0000-4000-a000-00000000000f';
+  $mtr=aikxContact($mt,[],['secret'=>'','endpoint'=>''],$send,$noTrack,$dir);
+  check($mtr[0]===200 && $mtr[1]['accepted'] && $mtr[1]['trackingRecorded']===false,'Tracking failure or missing config never blocks an enquiry');
+  $mailCount--; /* the line above sent one real mail via $send */
+  /* Mailer without credentials fails safely with a secret-free reason. */
+  check(aikxSmtpSend(['host'=>'','user'=>'','pass'=>'','port'=>'587','secure'=>'tls','from'=>'hello@aikonx.com.au'],'hello@aikonx.com.au',['a@example.test'],'v@example.test','s','b')==='smtp_not_configured','Unconfigured SMTP reports smtp_not_configured');
+  check(aikxSmtpSend(['host'=>'h','user'=>'u','pass'=>'p','port'=>'587','secure'=>'tls','from'=>'hello@aikonx.com.au'],'hello@aikonx.com.au',['a@example.test'],"v@example.test\r\nBcc: x@example.test",'s','b')==='invalid_address','SMTP rejects header injection in Reply-To');
   $ok=aikxContact($base,[],[],$send,$track,$dir);
   check($ok[1]['accepted'] && $ok[1]['trackingRecorded'],'Accepted mail creates a signed-event candidate');
   aikxContact($base,[],[],$send,$track,$dir);
   check($mailCount===1 && count($events)===1,'Retries cannot send duplicate mail or events');
+  check(json_decode(file_get_contents($dir.'/leads/'.$base['dapem_event_id'].'.json'),true)['email_status']==='sent','A delivered email is recorded as sent on the lead');
   check(!isset($events[0]['email']) && !isset($events[0]['name']) && !isset($events[0]['message']),'Dapem event contains no personal form fields');
   $denied=$base; $denied['dapem_event_id']='00000000-0000-4000-a000-000000000002'; $denied['dapem_analytics_consent']='denied';
   aikxContact($denied,[],[],$send,$track,$dir);
@@ -102,6 +132,5 @@ try {
   echo "Sample enquiry email body:\n----\n".$qb."\n----\n";
   echo "Contact acceptance, consent, deduplication, collector retries and PII isolation pass.\n";
 } finally {
-  foreach(glob($dir.'/*.json')?:[] as $file) unlink($file);
-  if(is_dir($dir)) rmdir($dir);
+  if(is_dir($dir)) { $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST); foreach($it as $f) { $f->isDir()?rmdir($f->getPathname()):unlink($f->getPathname()); } rmdir($dir); }
 }

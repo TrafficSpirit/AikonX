@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const code=readFileSync(new URL('../public/contact-form.js',import.meta.url),'utf8');
+const submitPhp=readFileSync(new URL('../public/contact-submit.php',import.meta.url),'utf8');
+const handlerPhp=readFileSync(new URL('../public/contact-handler.php',import.meta.url),'utf8');
+const mailerPhp=readFileSync(new URL('../public/aikx-mailer.php',import.meta.url),'utf8');
+test('server sends by authenticated SMTP, not bare mail(), to both owner inboxes',()=>{assert.doesNotMatch(submitPhp,/\bmail\s*\(/);assert.match(submitPhp,/aikxSmtpSend/);assert.match(submitPhp,/hello@aikonx\.com\.au/);assert.match(submitPhp,/abhik@trafficradius\.com\.au/);assert.match(mailerPhp,/AUTH LOGIN/);assert.match(mailerPhp,/Reply-To: /);});
+test('SMTP credentials come from the environment and none are committed',()=>{for(const k of ['AIKX_SMTP_HOST','AIKX_SMTP_USER','AIKX_SMTP_PASS'])assert.match(mailerPhp,new RegExp(k));assert.doesNotMatch(mailerPhp+submitPhp+handlerPhp,/AKIA[0-9A-Z]{12,}/);assert.doesNotMatch(mailerPhp,/'pass'\s*=>\s*'[^']+'/ );});
+test('missing Dapem config, missing cURL or tracking failure never returns 503 for tracking',()=>{assert.doesNotMatch(submitPhp,/function_exists\('mail'\)/);assert.match(submitPhp,/\$trackingOk/);assert.match(submitPhp,/if \(!\$trackingOk\) return false/);assert.doesNotMatch(submitPhp,/!function_exists\('curl_init'\)\) \{\s*http_response_code\(503\)/);assert.match(submitPhp,/\$rateSecret/);});
+test('every accepted lead is stored privately before acceptance and the store is outside public/',()=>{assert.match(submitPhp,/dirname\(__DIR__\) \. '\/\.dapem'/);assert.match(submitPhp,/'\/leads'/);assert.ok(handlerPhp.indexOf('aikxWriteJson($leadPath, $lead)')<handlerPhp.indexOf('$sendMail($email'));assert.ok(handlerPhp.indexOf('$sendMail($email')<handlerPhp.indexOf("'accepted' => true"));assert.match(handlerPhp,/email_status/);assert.match(handlerPhp,/0700/);assert.match(handlerPhp,/0600/);assert.doesNotMatch(handlerPhp,/\$post\['term_openness'\]/);});
 function fixture({accepted=true,consent='granted',formPresent=true,valid=true,dataset={},pathname='/contact/',honeypot='',fail=false,budget='1500_3000',stored=null,referrer='',invalidSelect=false,storageBroken=false,emailValue='visitor@example.test'}={}) {
   const events=[],requests=[],listeners={};
   const store={};if(stored)store.aikx_landing_page=stored;
