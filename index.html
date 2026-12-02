@@ -300,14 +300,14 @@
       </p>
 
       <div class="actions">
-        <button class="btn btn--light wipe" style="--d:0.56s" type="button">
-          <span class="btn__label">Book Demo</span>
+        <a class="btn btn--light wipe" style="--d:0.56s" href="/contact/" data-audit-popup aria-haspopup="dialog">
+          <span class="btn__label">Get your free audit</span>
           <span class="btn__icon">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 10h10.2M10.4 5.6 15.2 10l-4.8 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </span>
-        </button>
+        </a>
         <button class="btn btn--ghost wipe" style="--d:0.66s" type="button">
           <span class="btn__label">See AIkonX in Action</span>
         </button>
@@ -529,28 +529,29 @@
           <input type="hidden" name="page" value="Homepage">
           <p hidden><label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
           <div class="field">
-            <label for="cf-name">Name</label>
+            <label for="cf-name">Name <span class="field__req" aria-hidden="true">*</span></label>
             <input id="cf-name" name="name" type="text" autocomplete="name" placeholder="Jane Smith" required>
           </div>
           <div class="field">
-            <label for="cf-email">Work email</label>
-            <input id="cf-email" name="email" type="email" autocomplete="email" placeholder="jane@company.com" required>
+            <label for="cf-email">Work email <span class="field__req" aria-hidden="true">*</span></label>
+            <input id="cf-email" name="email" type="email" autocomplete="email" placeholder="jane@company.com" required aria-describedby="cf-email-error">
+            <p class="field__error" id="cf-email-error" hidden>Please enter a valid work email address.</p>
           </div>
           <div class="field field--full">
-            <label for="cf-company">Company</label>
-            <input id="cf-company" name="company" type="text" autocomplete="organization" placeholder="Company name">
+            <label for="cf-domain">Domain name</label>
+            <input id="cf-domain" name="domain" type="text" inputmode="url" autocomplete="url" placeholder="yourbusiness.com.au">
           </div>
           <div class="field field--full">
             <label for="cf-msg">What do you need help with?</label>
             <textarea id="cf-msg" name="message" rows="3" placeholder="A few words about your goals..."></textarea>
           </div>
           <div class="field">
-            <label for="cf-budget">Monthly marketing budget</label>
+            <label for="cf-budget">Monthly marketing budget <span class="field__req" aria-hidden="true">*</span></label>
             <select id="cf-budget" name="budget_band" required aria-describedby="cf-budget-error"><option value="" selected>Select a budget</option><option value="under_1500">Under $1,500</option><option value="1500_3000">$1,500&ndash;$3,000</option><option value="3000_6000">$3,000&ndash;$6,000</option><option value="6000_plus">$6,000+</option></select>
             <p class="field__error" id="cf-budget-error" hidden>Please choose your monthly marketing budget.</p>
           </div>
           <div class="field">
-            <label for="cf-term">Open to a 12-month engagement?</label>
+            <label for="cf-term">Open to a 12-month engagement? <span class="field__req" aria-hidden="true">*</span></label>
             <select id="cf-term" name="term_openness" required aria-describedby="cf-term-error"><option value="" selected>Select an answer</option><option value="yes">Yes</option><option value="maybe">Maybe</option><option value="no">No</option></select>
             <p class="field__error" id="cf-term-error" hidden>Please tell us whether you are open to a 12-month engagement.</p>
           </div>
@@ -624,6 +625,7 @@
   </main>
 
   <script src="/contact-form.js" defer></script>
+  <script src="/audit-popup.js" defer></script>
   <script type="module" src="/main.js"></script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
